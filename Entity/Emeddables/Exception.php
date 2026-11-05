@@ -3,6 +3,7 @@
 namespace Padam87\ErrorLogBundle\Entity\Emeddables;
 
 use Doctrine\ORM\Mapping as ORM;
+use Padam87\ErrorLogBundle\Exception\ErrorLogContextAwareExceptionInterface;
 
 #[ORM\Embeddable]
 class Exception
@@ -22,6 +23,9 @@ class Exception
     #[ORM\Column(type: 'json')]
     private ?array $trace = [];
 
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $context = null;
+
     public static function fromException(\Throwable $exception, string $rootDir): self
     {
         $e = new self();
@@ -37,6 +41,10 @@ class Exception
             $step['file'] = @str_replace($rootDir, '', $step['file']);
 
             $e->trace[] = $step;
+        }
+
+        if ($exception instanceof ErrorLogContextAwareExceptionInterface) {
+            $e->context = $exception->getErrorLogContext();
         }
 
         return $e;
@@ -98,6 +106,18 @@ class Exception
     public function setTrace(?array $trace): self
     {
         $this->trace = $trace;
+
+        return $this;
+    }
+
+    public function getContext(): ?array
+    {
+        return $this->context;
+    }
+
+    public function setContext(?array $context): self
+    {
+        $this->context = $context;
 
         return $this;
     }

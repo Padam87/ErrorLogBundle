@@ -12,6 +12,7 @@ use Padam87\ErrorLogBundle\Entity\Emeddables\Request;
 use Padam87\ErrorLogBundle\Entity\Error;
 use Padam87\ErrorLogBundle\Entity\Occurrence;
 use Symfony\Component\Console\Input\ArgvInput;
+use Symfony\Component\HttpFoundation\Request as HttpRequest;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -115,6 +116,10 @@ class LogHandler extends AbstractProcessingHandler
             $r = Request::fromRequest($request);
         } elseif (PHP_SAPI === 'cli') {
             $r = Request::fromInput(new ArgvInput());
+        } else {
+            // no request on the stack outside the console, e.g. logged in kernel.terminate after the request was popped:
+            // the one PHP got, without its route
+            $r = Request::fromRequest(HttpRequest::createFromGlobals());
         }
 
         $loggedAt = $record['datetime'];
@@ -143,7 +148,7 @@ class LogHandler extends AbstractProcessingHandler
                 ->setUniqueHash($unique)
                 ->setLevel($record['level_name'])
                 ->setMethod($r->getMethod())
-                ->setRoute($r->getAttributes()['_route'])
+                ->setRoute($r->getAttributes()['_route'] ?? '')
                 ->setException($e)
             ;
 
@@ -178,7 +183,7 @@ class LogHandler extends AbstractProcessingHandler
     {
         $string = implode(',', [
             $request->getMethod(),
-            $request->getAttributes()['_route'],
+            $request->getAttributes()['_route'] ?? '',
             $exception->getClass(),
             $exception->getFile(),
             $exception->getLine(),
